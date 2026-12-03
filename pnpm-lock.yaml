@@ -225,11 +225,23 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
 
+  packages/router:
+    dependencies:
+      '@savix/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+
   packages/runtime:
     dependencies:
       '@savix/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/store:
+    dependencies:
+      '@savix/runtime':
+        specifier: workspace:*
+        version: link:../runtime
 
   packages/vite-plugin:
     dependencies:

@@ -11,6 +11,9 @@ export default defineConfig({
       '@savix/runtime': src('runtime'),
       '@savix/compiler': src('compiler'),
       '@savix/vite-plugin': src('vite-plugin'),
+      '@savix/router': src('router'),
+      '@savix/store': src('store'),
+      '@savix/inertia': src('inertia'),
     },
   },
   test: {

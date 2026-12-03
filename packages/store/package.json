@@ -1,0 +1,29 @@
+{
+  "name": "@savix/store",
+  "version": "0.0.1",
+  "description": "Shared state stores for Savix",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@savix/runtime": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FarukSavur/savix-frame-work.git",
+    "directory": "packages/store"
+  },
+  "keywords": ["savix", "store"]
+}
