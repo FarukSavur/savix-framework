@@ -6,6 +6,7 @@
  */
 import { createOwner, disposeOwner, getOwner, onCleanup, runWithOwner, untrack, type Owner } from '@savix/core'
 import type { Renderable } from './dom.js'
+import { hotSignal } from './hmr.js'
 
 export type Component<P = {}> = (props: P) => Renderable
 
@@ -15,6 +16,18 @@ export type Component<P = {}> = (props: P) => Renderable
  * parent re-render. Everything the component creates is disposed with it.
  */
 export function createComponent<P>(component: Component<P>, props: P): Renderable {
+  const hotImpl = hotSignal(component)
+  if (hotImpl) {
+    // Dev HMR: re-render this instance whenever a new implementation arrives.
+    return () => {
+      const impl = hotImpl()
+      return untrack(() => mount(impl, props))
+    }
+  }
+  return mount(component, props)
+}
+
+function mount<P>(component: Component<P>, props: P): Renderable {
   const owner = createOwner()
   return runWithOwner(owner, () => untrack(() => component(props)))
 }

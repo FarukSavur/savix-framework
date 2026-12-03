@@ -21,10 +21,12 @@ import type { ElementNode } from '@vue/compiler-dom'
 import { camelize, capitalize } from '@vue/shared'
 import { analyzeScript } from './script.js'
 import { genBlock, parseTemplate, type CodegenContext } from './template.js'
+import { compileScopedStyle, hashId, scopeAttribute } from './style.js'
 import type { BindingKind } from './expression.js'
 
 export { rewriteExpression, rewriteStatements, type BindingKind } from './expression.js'
 export { analyzeScript } from './script.js'
+export { compileScopedStyle, hashId, scopeAttribute } from './style.js'
 
 export interface CompileOptions {
   /** Used in error messages and to name the component. */
@@ -34,6 +36,7 @@ export interface CompileOptions {
 }
 
 export interface StyleBlock {
+  /** CSS. Already scoped for `<style scoped>` without a preprocessor `lang`. */
   content: string
   lang: string | undefined
   scoped: boolean
@@ -45,6 +48,10 @@ export interface CompileResult {
   /** `ts` or `js`: the language of `code`. */
   lang: 'ts' | 'js'
   styles: StyleBlock[]
+  /** Scope id when any `<style scoped>` exists (`data-s-<scopeId>`). */
+  scopeId: string | undefined
+  /** Non-fatal problems, e.g. scoped styles with a preprocessor. */
+  warnings: string[]
 }
 
 export function compile(source: string, options: CompileOptions = {}): CompileResult {
@@ -82,8 +89,25 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   const isTs = [setup, plain].some((n) => n && /^tsx?$/.test(attrMap(n).lang ?? ''))
   const script = analyzeScript(setup ? innerSource(source, setup) : '')
 
+  const warnings: string[] = []
+  const scopeId = styles.some((st) => st.scoped) ? hashId(filename) : undefined
+  for (const style of styles) {
+    if (!style.scoped) continue
+    if (style.lang && style.lang !== 'css') {
+      warnings.push(`<style scoped lang="${style.lang}"> is not supported yet; the styles are global`)
+      continue
+    }
+    style.content = compileScopedStyle(style.content, scopeId!)
+  }
+
   const scope = new Map<string, BindingKind>(script.bindings)
-  const ctx: CodegenContext = { filename, helpers: new Set(), hoisted: [], uid: 0 }
+  const ctx: CodegenContext = {
+    filename,
+    helpers: new Set(),
+    hoisted: [],
+    uid: 0,
+    scopeAttr: scopeId ? scopeAttribute(scopeId) : undefined,
+  }
   const body = templateEl ? genBlock(parseTemplate(innerSource(source, templateEl)), scope, ctx) : 'null'
 
   const name = componentName(filename)
@@ -110,7 +134,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
     .filter((line, i, all) => line !== '' || (i > 0 && all[i - 1] !== ''))
     .join('\n')
 
-  return { code, lang: isTs ? 'ts' : 'js', styles }
+  return { code, lang: isTs ? 'ts' : 'js', styles, scopeId, warnings }
 }
 
 function attrMap(node: ElementNode): Record<string, string | undefined> {

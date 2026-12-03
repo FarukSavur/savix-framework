@@ -61,15 +61,21 @@ Both `s-` and `v-` prefixes work.
 | `@event.prevent.stop.self.once.enter...` | Inline statements, function references or arrow functions |
 | `ref="el"` | A signal receives the element; a function is called with it |
 | `<slot>`, `<slot name="x">`, `<template #x>` | Default and named slots with fallback content |
+| `<slot name="item" :item="x">` + `<template #item="{ item }">` | Scoped slots; slot props stay reactive |
+| `v-bind="object"` / `s-bind` | Spread attributes/listeners on elements, props on components |
 
 ### Macros
 
 - `defineProps<{ ... }>()`, `defineProps(['a'])`, `defineProps({ a: String })` → the props object. Prop names declared inline can be used bare in the template.
 - `defineEmits()` → `emit('change', value)` calls the parent's `@change` handler.
 
+### Scoped styles
+
+`<style scoped>` adds a `data-s-<hash>` attribute to the component's elements and narrows every selector to it. Use `:deep(.child)` to reach into child components. Scoped styles with a preprocessor (`lang="scss"`) are not supported yet — they stay global, with a warning.
+
 ### Not supported yet
 
-Scoped slots (slot props), `v-bind="object"`, `ref` on components, `<style scoped>` (styles are global), component-level HMR (Vite does a full reload). Contributions welcome — see [CONTRIBUTING.md](../../CONTRIBUTING.md).
+`ref` on components, scoped styles with preprocessors, slot props on the component's own root element. Contributions welcome — see [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## How it works
 

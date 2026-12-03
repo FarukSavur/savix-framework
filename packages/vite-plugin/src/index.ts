@@ -9,7 +9,8 @@
  * export default defineConfig({ plugins: [savix()] })
  * ```
  */
-import { compile, type StyleBlock } from '@savix/compiler'
+import { readFileSync } from 'node:fs'
+import { compile } from '@savix/compiler'
 import { transformWithEsbuild, type Plugin } from 'vite'
 
 export interface SavixPluginOptions {
@@ -17,18 +18,24 @@ export interface SavixPluginOptions {
   include?: RegExp
   /** Module the generated code imports helpers from. Default `@savix/runtime`. */
   runtimeModule?: string
+  /** Hot-replace components in dev instead of reloading the page. Default true. */
+  hmr?: boolean
 }
 
 const STYLE_QUERY = '?savix&type=style'
 
 export default function savix(options: SavixPluginOptions = {}): Plugin {
   const include = options.include ?? /\.savix$/
-  /** Styles of each compiled file, served as virtual CSS modules. */
-  const styles = new Map<string, StyleBlock[]>()
+  const runtime = options.runtimeModule ?? '@savix/runtime'
+  let serve = false
 
   return {
     name: 'savix',
     enforce: 'pre',
+
+    configResolved(config) {
+      serve = config.command === 'serve'
+    },
 
     resolveId(id) {
       // Style requests are produced by this plugin; keep them as-is.
@@ -39,12 +46,13 @@ export default function savix(options: SavixPluginOptions = {}): Plugin {
       if (!id.includes(STYLE_QUERY)) return
       const [file, query] = id.split('?')
       const index = Number(new URLSearchParams(query).get('index'))
-      const block = styles.get(file)?.[index]
-      if (!block) return ''
-      return block.content
+      // Compile from disk so the CSS is fresh even if this loads before the component.
+      const { styles } = compile(readFileSync(file, 'utf8'), { filename: file, runtimeModule: runtime })
+      return styles[index]?.content ?? ''
     },
 
-    async transform(source, id) {
+    async transform(source, id, transformOptions) {
+      const ssr = !!transformOptions?.ssr
       const [file] = id.split('?')
       if (!include.test(file) || id.includes(STYLE_QUERY)) return
 
@@ -55,15 +63,24 @@ export default function savix(options: SavixPluginOptions = {}): Plugin {
         this.error((e as Error).message)
       }
 
-      styles.set(file, result.styles)
-      for (const style of result.styles) {
-        if (style.scoped) this.warn(`${file}: <style scoped> is not supported yet; the styles are global`)
-      }
+      for (const warning of result.warnings) this.warn(`${file}: ${warning}`)
       const styleImports = result.styles
         .map((style, i) => `import ${JSON.stringify(`${file}${STYLE_QUERY}&index=${i}&lang.${style.lang ?? 'css'}`)}`)
         .join('\n')
 
       let code = result.code
+      const hmr = serve && options.hmr !== false && !ssr
+      if (hmr) {
+        // Stable default export across edits; the new module swaps the implementation.
+        code = code.replace(/^export default function (\w+)\(/m, (_, name) => `function ${name}(`)
+        const name = /^function (\w+)\(__props/m.exec(code)?.[1]
+        if (name) {
+          code +=
+            `\nimport { hot as __savix_hot } from ${JSON.stringify(runtime)}\n` +
+            `export default __savix_hot(${JSON.stringify(file)}, ${name})\n` +
+            `if (import.meta.hot) import.meta.hot.accept()\n`
+        }
+      }
       if (result.lang === 'ts') {
         code = (await transformWithEsbuild(code, file + '.ts', { loader: 'ts', sourcemap: false })).code
       }
@@ -71,11 +88,9 @@ export default function savix(options: SavixPluginOptions = {}): Plugin {
     },
 
     handleHotUpdate(ctx) {
-      // Without component-level HMR yet, reload the page for .savix changes.
-      if (include.test(ctx.file)) {
-        ctx.server.ws.send({ type: 'full-reload' })
-        return []
-      }
+      if (!include.test(ctx.file) || options.hmr !== false) return
+      ctx.server.ws.send({ type: 'full-reload' })
+      return []
     },
   }
 }

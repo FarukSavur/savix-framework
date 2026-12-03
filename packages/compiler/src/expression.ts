@@ -25,8 +25,9 @@ import MagicString from 'magic-string'
  * - `plain`: functions, classes, components, `props`; never unwrapped.
  * - `prop`: a bare prop name; read as `__props.name`.
  * - `raw`: a local that must be left alone (e.g. s-for item inside `:key`).
+ * - `access:<expr>`: replaced by `<expr>` (destructured slot props read lazily).
  */
-export type BindingKind = 'signal' | 'maybe' | 'plain' | 'prop' | 'raw'
+export type BindingKind = 'signal' | 'maybe' | 'plain' | 'prop' | 'raw' | `access:${string}`
 
 export type Scope = ReadonlyMap<string, BindingKind>
 
@@ -91,6 +92,10 @@ function rewrite(source: string, ast: Node, scope: Scope): RewriteResult {
           return
         }
         if (read.uses) usesUnwrap = true
+        if (read.replace !== undefined) {
+          s.overwrite(node.start!, node.end!, (shorthand ? `${node.name}: ` : '') + read.replace)
+          return
+        }
         s.prependRight(node.start!, (shorthand ? `${node.name}: ` : '') + read.prefix)
         s.appendLeft(node.end!, read.suffix)
         return
@@ -138,6 +143,8 @@ interface Read {
   prefix: string
   suffix: string
   uses: boolean
+  /** Replace the identifier with this expression instead of wrapping it. */
+  replace?: string
 }
 
 function readIdentifier(node: Identifier, parent: Node | null, key: string | null, kind: BindingKind): Read | null {
@@ -159,6 +166,9 @@ function readIdentifier(node: Identifier, parent: Node | null, key: string | nul
     case 'plain':
     case 'raw':
       return null
+    default:
+      // access:<expr> — replace the name entirely.
+      return { prefix: '', suffix: '', uses: false, replace: kind.slice('access:'.length) }
   }
 }
 

@@ -45,3 +45,24 @@ describe('@savix/vite-plugin', () => {
     expect(app.querySelector('h1')!.textContent).toBe('Total: 3')
   })
 })
+
+describe('dev HMR output', () => {
+  it('wraps the default export with hot() when serving', async () => {
+    const plugin = savix() as any
+    plugin.configResolved({ command: 'serve' })
+    const out = await plugin.transform.call(
+      { warn() {}, error(m: string) { throw new Error(m) } },
+      '<template><p>hi</p></template>',
+      '/src/Hello.savix',
+    )
+    expect(out.code).not.toMatch(/export default function/)
+    expect(out.code).toContain('export default __savix_hot("/src/Hello.savix", Hello)')
+    expect(out.code).toContain('import.meta.hot.accept()')
+
+    const build = savix() as any
+    build.configResolved({ command: 'build' })
+    const prod = await build.transform.call({ warn() {}, error() {} }, '<template><p>hi</p></template>', '/src/Hello.savix')
+    expect(prod.code).toContain('export default function Hello(')
+    expect(prod.code).not.toContain('__savix_hot')
+  })
+})

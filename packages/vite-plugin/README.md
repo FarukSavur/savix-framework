@@ -31,11 +31,13 @@ For TypeScript, add `/// <reference types="@savix/vite-plugin/client" />` to a `
 |---|---|---|
 | `include` | `/\.savix$/` | Files to compile |
 | `runtimeModule` | `'@savix/runtime'` | Module generated code imports from |
+| `hmr` | `true` | Hot-replace components in dev (set `false` for full reloads) |
 
 ## Features
 
 - `<script setup lang="ts">` is compiled with esbuild.
 - `<style>` blocks become CSS modules handled by Vite (`lang="scss"` etc. work if the preprocessor is installed).
-- Editing a `.savix` file triggers a full page reload (component HMR is planned).
+- `<style scoped>` is compiled to component-scoped CSS.
+- Hot module replacement: editing a `.savix` file re-renders its mounted instances without a page reload. Component-local state resets; stores keep theirs.
 
 See the full example in [`examples/todo`](../../examples/todo).

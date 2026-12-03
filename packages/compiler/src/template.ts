@@ -13,6 +13,8 @@
 import { parse, NodeTypes, ElementTypes } from '@vue/compiler-dom'
 import type { ElementNode, TemplateChildNode, AttributeNode, DirectiveNode } from '@vue/compiler-dom'
 import { camelize, capitalize, isVoidTag } from '@vue/shared'
+import { parseExpression } from '@babel/parser'
+import type { ArrowFunctionExpression, Node, ObjectPattern } from '@babel/types'
 import { rewriteExpression, rewriteStatements, expressionType, type BindingKind } from './expression.js'
 
 export interface CodegenContext {
@@ -22,6 +24,8 @@ export interface CodegenContext {
   /** Module-scope declarations (templates). */
   hoisted: string[]
   uid: number
+  /** `data-s-<id>` added to every native element when the component has `<style scoped>`. */
+  scopeAttr?: string
 }
 
 type Scope = Map<string, BindingKind>
@@ -239,6 +243,7 @@ class Block {
   private component(node: ElementNode): string {
     const name = this.resolveComponent(node.tag)
     const entries: string[] = []
+    const spreads: string[] = []
 
     for (const prop of getProps(node)) {
       if (prop.kind === 'attr') {
@@ -248,7 +253,10 @@ class Block {
       }
       switch (prop.name) {
         case 'bind': {
-          if (!prop.arg) this.error(`v-bind without an argument is not supported yet (<${node.tag}>)`)
+          if (!prop.arg) {
+            spreads.push(this.expr(dirExp(node, prop)))
+            break
+          }
           const key = camelize(prop.arg)
           entries.push(`get ${JSON.stringify(key)}() { return (${this.expr(prop.exp ?? key)}) }`)
           break
@@ -272,21 +280,29 @@ class Block {
       }
     }
 
-    // Slots: <template #name> children become `name: () => block`; the rest is `children`.
+    // Slots: <template #name="props"> children become `name: (props) => block`;
+    // the rest is the default slot, `children`. `#default="props"` may also sit
+    // on the component tag itself.
+    const slotFn = (exp: string | undefined, nodes: TemplateChildNode[]) => {
+      const { param, scope } = this.slotParams(exp)
+      return `(${param}) => ${genBlock(nodes, scope, this.ctx)}`
+    }
     const defaults: TemplateChildNode[] = []
     for (const child of node.children) {
-      const slotDir = child.type === NodeTypes.ELEMENT && child.tag === "template" ? getDir(child, 'slot') : undefined
+      const slotDir = child.type === NodeTypes.ELEMENT && child.tag === 'template' ? getDir(child, 'slot') : undefined
       if (slotDir && child.type === NodeTypes.ELEMENT) {
-        if (slotDir.exp) this.error(`scoped slots are not supported yet (<${node.tag}>)`)
         const slotName = slotDir.arg ?? 'default'
-        entries.push(`${JSON.stringify(slotName === 'default' ? 'children' : slotName)}: () => ${genBlock(child.children, this.scope, this.ctx)}`)
+        entries.push(`${JSON.stringify(slotName === 'default' ? 'children' : slotName)}: ${slotFn(slotDir.exp, child.children)}`)
       } else {
         defaults.push(child)
       }
     }
-    if (trimNodes(defaults).length) entries.push(`"children": () => ${genBlock(defaults, this.scope, this.ctx)}`)
+    if (trimNodes(defaults).length) entries.push(`"children": ${slotFn(getDir(node, 'slot')?.exp, defaults)}`)
 
-    return `${this.helper('createComponent')}(${name}, { ${entries.join(', ')} })`
+    const props = `{ ${entries.join(', ')} }`
+    if (spreads.length === 0) return `${this.helper('createComponent')}(${name}, ${props})`
+    // v-bind="obj": merged under explicit props, which win.
+    return `${this.helper('createComponent')}(${name}, ${this.helper('mergeProps')}(${spreads.map((x) => `(${x}) ?? {}`).join(', ')}, ${props}))`
   }
 
   private resolveComponent(tag: string): string {
@@ -295,15 +311,50 @@ class Block {
     return this.error(`unknown component <${tag}>. Did you import it in <script setup>?`)
   }
 
+  /**
+   * Slot parameters: `#item="{ item, index: i }"` reads `_sp.item` / `_sp.index`
+   * lazily (slot props are getters, so they stay reactive); `#item="props"`
+   * keeps the object.
+   */
+  private slotParams(exp: string | undefined): { param: string; scope: Scope } {
+    const scope: Scope = new Map(this.scope)
+    if (!exp || !exp.trim()) return { param: '', scope }
+    let param: Node
+    try {
+      param = (parseExpression(`(${exp}) => 0`, { plugins: ['typescript'] }) as ArrowFunctionExpression).params[0] as Node
+    } catch {
+      return this.error(`invalid slot props "${exp}"`)
+    }
+    if (param.type === 'Identifier') {
+      scope.set(param.name, 'plain')
+      return { param: param.name, scope }
+    }
+    if (param.type !== 'ObjectPattern') this.error(`slot props must be a name or { a, b } (got "${exp}")`)
+    const name = `_sp$${++this.ctx.uid}`
+    for (const prop of (param as ObjectPattern).properties) {
+      if (prop.type !== 'ObjectProperty' || prop.computed || prop.value.type !== 'Identifier') {
+        this.error(`unsupported slot props pattern "${exp}". Use { a, b: alias }`)
+      }
+      const key = prop.key.type === 'Identifier' ? prop.key.name : (prop.key as { value: string }).value
+      scope.set((prop.value as { name: string }).name, `access:${name}[${JSON.stringify(key)}]`)
+    }
+    return { param: name, scope }
+  }
+
   private slot(node: ElementNode): string {
     const nameAttr = getProps(node).find((p) => p.kind === 'attr' && p.name === 'name') as (Prop & { kind: 'attr' }) | undefined
     const name = nameAttr?.value && nameAttr.value !== 'default' ? nameAttr.value : 'children'
-    if (getProps(node).some((p) => p.kind === 'dir' && p.name === 'bind')) {
-      this.error('slot props (scoped slots) are not supported yet')
+    // Slot props: static attributes and `:bindings` (as getters, so they stay live).
+    const slotProps: string[] = []
+    for (const p of getProps(node)) {
+      if (p.kind === 'attr' && p.name !== 'name') slotProps.push(`${JSON.stringify(camelize(p.name))}: ${JSON.stringify(p.value ?? true)}`)
+      if (p.kind === 'dir' && p.name === 'bind' && p.arg) {
+        slotProps.push(`get ${JSON.stringify(camelize(p.arg))}() { return (${this.expr(p.exp ?? camelize(p.arg))}) }`)
+      }
     }
     const slot = `__props[${JSON.stringify(name)}]`
     const fallback = trimNodes(node.children).length ? genBlock(node.children, this.scope, this.ctx) : 'null'
-    return `(${slot} ? ${slot}() : ${fallback})`
+    return `(${slot} ? ${slot}({ ${slotProps.join(', ')} }) : ${fallback})`
   }
 
   /** Emit HTML for a native element at `path`, plus its bindings. */
@@ -329,7 +380,10 @@ class Block {
       const el = () => this.ref(path)
       switch (prop.name) {
         case 'bind': {
-          if (!prop.arg) this.error(`v-bind without an argument is not supported yet (<${node.tag}>)`)
+          if (!prop.arg) {
+            this.ops.push(`${this.helper('spread')}(${el()}, () => (${this.expr(dirExp(node, prop))}))`)
+            break
+          }
           if (prop.arg === 'ref') {
             this.ops.push(`${this.helper('ref')}(${el()}, ${this.refTarget(prop.exp ?? 'ref')})`)
             break
@@ -371,6 +425,7 @@ class Block {
     }
     // `ref="name"` names a binding; pass it as-is (a signal receives the element via `set`).
     if (ref) this.ops.push(`${this.helper('ref')}(${this.ref(path)}, ${this.refTarget(ref)})`)
+    if (this.ctx.scopeAttr) attrs += ` ${this.ctx.scopeAttr}`
 
     const tag = node.tag
     if (isVoidTag(tag)) {

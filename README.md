@@ -65,7 +65,7 @@ Write templates like Vue; Savix compiles them to direct DOM updates. Only the te
 2. **Runtime** — DOM helpers, components, context, lifecycle ✅
 3. **Compiler + Vite plugin** — `.savix` files ✅
 4. **Ecosystem** — router, store, Inertia adapter, `create-savix` with Tailwind ✅
-5. **SSR** — server rendering and hydration
+5. **Polish & release** — scoped styles, scoped slots, `v-bind` objects, HMR ✅, npm release pipeline ✅, SSR and hydration (next)
 
 Full design: [docs/superpowers/specs/2026-12-03-savix-design.md](docs/superpowers/specs/2026-12-03-savix-design.md)
 

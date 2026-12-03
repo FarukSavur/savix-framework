@@ -61,7 +61,7 @@ export function template<T extends Node = Element>(html: string, svg = false): (
  */
 export function insert(parent: Node, value: Renderable, marker: Node | null = null): void {
   let current: Node[] = []
-  if (typeof value === 'function') {
+  if (isDynamic(value)) {
     effect(() => {
       current = reconcile(parent, resolve(value), current, marker)
     })
@@ -73,6 +73,11 @@ export function insert(parent: Node, value: Renderable, marker: Node | null = nu
     for (const node of current) node.parentNode?.removeChild(node)
     current = []
   })
+}
+
+/** A function, or an array containing one (at any depth), must be tracked. */
+function isDynamic(value: Renderable): boolean {
+  return typeof value === 'function' || (Array.isArray(value) && value.some(isDynamic))
 }
 
 /** Call functions until a non-function value is reached (tracked). */
@@ -247,6 +252,48 @@ export function bind(el: Element, name: string, value: () => unknown): void {
 /** Properties that must be set as properties, not attributes, to reflect live state. */
 function isPropertyName(name: string): boolean {
   return name === 'value' || name === 'checked' || name === 'selected' || name === 'muted' || name === 'indeterminate'
+}
+
+/**
+ * Apply an object of attributes to an element, reactively: `onX` functions
+ * become listeners, `class` / `style` accept Vue-style values, known DOM
+ * properties are set as properties, everything else as attributes. Keys that
+ * disappear are removed. The compiler emits this for `v-bind="object"`.
+ */
+export function spread(el: Element, value: () => Record<string, unknown> | null | undefined): void {
+  let prev: Record<string, unknown> = {}
+  const listeners = new Map<string, EventListener>()
+  effect(() => {
+    const next = value() ?? {}
+    for (const key in prev) if (!(key in next)) applyProp(el, key, undefined, prev[key], listeners)
+    for (const key in next) if (next[key] !== prev[key]) applyProp(el, key, next[key], prev[key], listeners)
+    prev = { ...next }
+  })
+  onCleanup(() => {
+    for (const [name, fn] of listeners) el.removeEventListener(name, fn)
+    listeners.clear()
+  })
+}
+
+function applyProp(el: Element, key: string, value: unknown, prev: unknown, listeners: Map<string, EventListener>): void {
+  if (/^on[A-Z]/.test(key)) {
+    const name = key.slice(2).toLowerCase()
+    const old = listeners.get(name)
+    if (old) el.removeEventListener(name, old)
+    listeners.delete(name)
+    if (typeof value === 'function') {
+      el.addEventListener(name, value as EventListener)
+      listeners.set(name, value as EventListener)
+    }
+  } else if (key === 'class') {
+    setClass(el, value as ClassValue)
+  } else if (key === 'style') {
+    setStyle(el as HTMLElement, value as StyleValue, prev as StyleValue)
+  } else if (isPropertyName(key) || key === 'innerHTML' || key === 'textContent') {
+    setProperty(el, key, value)
+  } else {
+    setAttribute(el, key, value)
+  }
 }
 
 // ---------------------------------------------------------------------------

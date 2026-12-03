@@ -107,6 +107,14 @@ Compiler targets in `@savix/runtime`: `template`, `insert`, `setText`, `bind`, `
 - `@savix/inertia`: wraps `@inertiajs/core` `router.init`; page props via live Proxy; persistent layouts by identity; `useForm` with Proxy fields so `s-model="form.email"` works.
 - Effect ordering fix: owners carry the engine node of the nearest enclosing effect, and new effects link to it. Component bodies stay untracked, but the engine still runs parents before children.
 
+## Phase 5 (in progress)
+
+- `<style scoped>`: `data-s-<hash of file path>` on every native element; selectors scoped with postcss-selector-parser on the last compound (`:deep()` supported); preprocessors not yet.
+- Scoped slots: slot props passed as an object of getters; destructured params compile to lazy property reads, so they stay reactive.
+- `v-bind="obj"`: `spread()` on elements (listeners for `onX`), `mergeProps` on components.
+- HMR: the Vite plugin wraps the default export with `hot(id, impl)`; `createComponent` re-mounts instances when the implementation signal changes.
+- Releases: Changesets, one fixed version for all `@savix/*` + `create-savix`; npm provenance.
+
 ## SFC syntax
 
 ```html

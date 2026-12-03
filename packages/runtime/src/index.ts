@@ -10,6 +10,7 @@ export * from '@savix/core'
 export * from './dom.js'
 export * from './component.js'
 export * from './flow.js'
+export { hot } from './hmr.js'
 
 /**
  * Mount `app` into `container`. `app` runs once, like a component; if it

@@ -23,6 +23,8 @@ import {
   list,
   render,
   ref,
+  spread,
+  hot,
   type Component,
 } from './index'
 
@@ -479,5 +481,48 @@ describe('runtime helpers for the compiler', () => {
     const fn = vi.fn()
     ref(el, fn)
     expect(fn).toHaveBeenCalledWith(el)
+  })
+})
+
+describe('spread', () => {
+  it('applies, updates and removes attributes, classes and listeners', () => {
+    const attrs = signal<Record<string, unknown>>({ id: 'a', class: ['x', { y: true }], title: 't', onClick: vi.fn() })
+    const el = document.createElement('button')
+    const unmount = render(() => {
+      spread(el, attrs)
+      return el
+    }, root)
+    expect(el.id).toBe('a')
+    expect(el.className).toBe('x y')
+    el.click()
+    expect((attrs() as any).onClick).toHaveBeenCalledTimes(1)
+    const second = vi.fn()
+    attrs.set({ id: 'b', onClick: second })
+    expect(el.id).toBe('b')
+    expect(el.hasAttribute('title')).toBe(false)
+    expect(el.hasAttribute('class')).toBe(false)
+    el.click()
+    expect(second).toHaveBeenCalledTimes(1)
+    unmount()
+    el.click()
+    expect(second).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('hot', () => {
+  it('re-renders mounted instances with a new implementation', () => {
+    const cleanup = vi.fn()
+    const V1: Component<{ name: string }> = (props) => {
+      onUnmount(cleanup)
+      return `v1 ${props.name}`
+    }
+    const Wrapped = hot('test:Hello', V1)
+    render(() => [createComponent(Wrapped, { name: 'a' }), '|', createComponent(Wrapped, { name: 'b' })], root)
+    expect(root.textContent).toBe('v1 a|v1 b')
+
+    const again = hot('test:Hello', (props: { name: string }) => `v2 ${props.name}`)
+    expect(again).toBe(Wrapped)
+    expect(root.textContent).toBe('v2 a|v2 b')
+    expect(cleanup).toHaveBeenCalledTimes(2)
   })
 })

@@ -277,6 +277,69 @@ const emit = defineEmits()
     expect(root.querySelector('p')!.textContent).toBe('typed')
   })
 
+  it('supports scoped slots with reactive slot props', async () => {
+    const App = await load({
+      'App.savix': `
+<script setup>
+import { signal } from '@savix/runtime'
+import List from './List.savix'
+const items = signal(['a', 'b'])
+</script>
+<template>
+  <List :items="items">
+    <template #item="{ item, index: i }"><b>{{ i }}={{ item }}</b></template>
+  </List>
+  <List :items="items" #default="props"><i>{{ props.count }}</i></List>
+  <button @click="items = [...items, 'c']">add</button>
+</template>`,
+      'List.savix': `
+<script setup>
+const props = defineProps(['items'])
+</script>
+<template>
+  <ul><li s-for="(item, index) in items"><slot name="item" :item="item" :index="index">-</slot></li></ul>
+  <slot :count="items.length" label="n"></slot>
+</template>`,
+    })
+    mount(App)
+    const bold = () => Array.from(root.querySelectorAll('b')).map((b) => b.textContent)
+    expect(bold()).toEqual(['0=a', '1=b'])
+    expect(root.querySelector('i')!.textContent).toBe('2')
+    click(root.querySelector('button'))
+    expect(bold()).toEqual(['0=a', '1=b', '2=c'])
+    expect(root.querySelector('i')!.textContent).toBe('3')
+  })
+
+  it('supports v-bind with an object on elements and components', async () => {
+    const App = await load({
+      'App.savix': `
+<script setup>
+import { signal } from '@savix/runtime'
+import Show from './Show.savix'
+const attrs = signal({ id: 'x', 'data-n': 1 })
+const props = { label: 'from object', extra: 'e' }
+</script>
+<template>
+  <p v-bind="attrs">p</p>
+  <Show s-bind="props" label="explicit" />
+  <button @click="attrs = { id: 'y' }">change</button>
+</template>`,
+      'Show.savix': `
+<script setup>
+defineProps(['label', 'extra'])
+</script>
+<template><span>{{ label }}/{{ extra }}</span></template>`,
+    })
+    mount(App)
+    const p = root.querySelector('p')!
+    expect(p.id).toBe('x')
+    expect(p.getAttribute('data-n')).toBe('1')
+    expect(root.querySelector('span')!.textContent).toBe('explicit/e')
+    click(root.querySelector('button'))
+    expect(p.id).toBe('y')
+    expect(p.hasAttribute('data-n')).toBe(false)
+  })
+
   it('accepts props from outside and unwraps imported signals', async () => {
     const store = signal(1)
     ;(globalThis as any).__store = store
@@ -301,6 +364,18 @@ const shared = globalThis.__store
       { content: 'p{}', lang: 'scss', scoped: true },
       { content: 'a{}', lang: undefined, scoped: false },
     ])
+    expect(out.warnings[0]).toMatch(/not supported yet/)
+  })
+
+  it('scopes <style scoped> to the component', async () => {
+    const source = `<template><div class="card"><p>x</p></div></template><style scoped>.card p { color: red }</style>`
+    const out = compile(source, { filename: 'Card.savix' })
+    const attr = `data-s-${out.scopeId}`
+    expect(out.styles[0].content).toBe(`.card p[${attr}] { color: red }`)
+    const Card = await load({ 'Card.savix': source })
+    mount(Card)
+    expect(root.querySelector('p')!.hasAttribute(attr)).toBe(true)
+    expect(root.querySelector('.card')!.hasAttribute(attr)).toBe(true)
   })
 
   it('reports helpful errors', () => {

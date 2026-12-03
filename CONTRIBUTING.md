@@ -36,7 +36,7 @@ Each package lives in `packages/<name>` with its own `package.json`, `src/`, and
 
 ## Good first contributions
 
-See "Not supported yet" in [packages/compiler/README.md](packages/compiler/README.md): scoped slots, `<style scoped>`, component HMR, `v-bind="object"`.
+See "Not supported yet" in [packages/compiler/README.md](packages/compiler/README.md), and server-side rendering (roadmap phase 5).
 
 ## Workflow
 
@@ -44,7 +44,12 @@ See "Not supported yet" in [packages/compiler/README.md](packages/compiler/READM
 2. Fork, then create a branch: `feat/<topic>` or `fix/<topic>`.
 3. Write tests. Every behavior change needs a test.
 4. Make sure `pnpm test` and `pnpm typecheck` pass.
-5. Open a pull request with a clear description.
+5. If a published package changed, run `pnpm changeset` and commit the generated file.
+6. Open a pull request with a clear description.
+
+## Releases
+
+Releases are automated with [Changesets](https://github.com/changesets/changesets). Merging changesets into `main` opens a "Version Packages" PR; merging that publishes to npm (needs the `NPM_TOKEN` repository secret).
 
 ## Commit messages
 
