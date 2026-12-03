@@ -1,0 +1,108 @@
+# Savix — Design
+
+Date: 2026-12-03
+Status: approved (approach A), phase 1 in progress
+
+## Intent
+
+An open-source JavaScript UI framework that combines:
+
+- **Vue's syntax** — single-file components (`<script>` / `<template>` / `<style>`), readable directives.
+- **Solid / Svelte 5 / Vue Vapor's engine** — fine-grained signals, templates compiled to direct DOM operations, no virtual DOM.
+- **React's ecosystem discipline** — components are functions, one-way data flow, context, first-class TypeScript, a layered package ecosystem.
+- **Vite / Rollup's extensibility** — a plugin API as the main door for community contributions.
+
+Primary user: the author, building Laravel + Inertia apps. Secondary: the open-source community.
+
+## Goals
+
+- Fast by construction: only the DOM nodes that depend on a changed signal update.
+- Familiar to Vue developers within minutes.
+- Small, readable packages that contributors can understand in an afternoon.
+- Extensible: compiler plugins, runtime plugins, first-party adapters.
+
+## Non-goals (for now)
+
+- Virtual DOM compatibility with React or Vue component libraries.
+- Server components, resumability (Qwik-style), full meta-framework.
+- Supporting browsers without ES2020.
+
+## Anti-goals
+
+- A "kitchen sink" core. Router, store, forms live in separate packages.
+- Magic that hides cost. Reactivity must be explicit in `<script>`.
+
+## Approaches considered
+
+| | Approach | Trade-off | Verdict |
+|---|---|---|---|
+| A | Vue-style SFC + own compiler + signals | Best syntax and speed; compiler is the hard part | **Chosen** |
+| B | JSX + signals (Solid-style) | Fastest to build (reuse `babel-preset-solid`); loses Vue syntax | Rejected |
+| C | Runtime template strings (lit-html style) | No build step; slower, weak typing at scale | Rejected |
+
+Risk reduction for A: reuse `@vue/compiler-dom` (MIT) for template parsing, write our own codegen. Use `alien-signals` (MIT) as the reactive core.
+
+## Architecture
+
+pnpm monorepo, each package published under `@savix/*`:
+
+| Package | Role | Phase |
+|---|---|---|
+| `@savix/core` | Signals: `signal`, `computed`, `effect`, `batch`, `untrack`, `effectScope` | 1 |
+| `@savix/runtime` | DOM helpers the compiler targets; components, props, slots, context, lifecycle | 2 |
+| `@savix/compiler` | `.savix` SFC → JS (fine-grained DOM code) | 3 |
+| `@savix/vite-plugin` | Vite integration, HMR | 3 |
+| `@savix/router` | Client router | 4 |
+| `@savix/store` | Shared state on top of signals | 4 |
+| `@savix/inertia` | Inertia.js adapter for Laravel | 4 |
+| SSR | `renderToString` + hydration | 5 |
+
+## Core API (decided by builder)
+
+```ts
+const count = signal(0)
+count()            // read (tracked)
+count.set(1)       // write
+count.update(n => n + 1)
+count.peek()       // read without tracking
+
+const double = computed(() => count() * 2)
+
+const stop = effect(() => {
+  console.log(count())
+  return () => {/* cleanup before re-run and on stop */}
+})
+
+batch(() => { a.set(1); b.set(2) })   // one flush
+untrack(() => count())                // read without tracking
+const dispose = effectScope(() => { /* effects created here */ })
+```
+
+Callable getters (Solid-style) over `.value` (Vue-style): no proxy cost, no accidental unwrapping. The compiler will auto-call signals inside templates so templates read like Vue: `{{ count }}`.
+
+## Target SFC syntax (phase 3, sketch)
+
+```html
+<script setup lang="ts">
+import { signal, computed } from '@savix/core'
+const count = signal(0)
+const double = computed(() => count() * 2)
+</script>
+
+<template>
+  <button @click="count.update(n => n + 1)">{{ count }} / {{ double }}</button>
+  <ul>
+    <li s-for="item in items" :key="item.id">{{ item.name }}</li>
+  </ul>
+</template>
+```
+
+## Community
+
+- `CONTRIBUTING.md`, Conventional Commits, changesets for versioning, CI on every PR.
+- Plugin API documented before 1.0.
+- MIT license.
+
+## Left to the builder
+
+Directive prefix (`s-` vs `v-`), file extension (`.savix`), exact plugin hook names, SSR strategy.

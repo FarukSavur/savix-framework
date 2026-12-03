@@ -1,0 +1,29 @@
+{
+  "name": "@savix/core",
+  "version": "0.0.1",
+  "description": "Fine-grained reactive signals for Savix",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "alien-signals": "3.2.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FarukSavur/savix-frame-work.git",
+    "directory": "packages/core"
+  },
+  "keywords": ["savix", "signals", "reactivity"]
+}

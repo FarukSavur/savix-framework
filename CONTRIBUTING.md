@@ -1,0 +1,60 @@
+# Contributing to Savix
+
+Thanks for helping build Savix.
+
+## Setup
+
+Requirements: Node.js 20+ and pnpm.
+
+```bash
+pnpm install
+pnpm test        # run all tests once
+pnpm test:watch  # watch mode
+pnpm typecheck
+pnpm build
+```
+
+## Repository layout
+
+```
+packages/
+  core/        @savix/core — signals
+docs/          design documents
+```
+
+Each package lives in `packages/<name>` with its own `package.json`, `src/`, and tests next to the code (`*.test.ts`).
+
+## Workflow
+
+1. Open an issue first for anything larger than a small fix, so we can agree on the direction.
+2. Fork, then create a branch: `feat/<topic>` or `fix/<topic>`.
+3. Write tests. Every behavior change needs a test.
+4. Make sure `pnpm test` and `pnpm typecheck` pass.
+5. Open a pull request with a clear description.
+
+## Commit messages
+
+We use [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+feat(core): add untrack helper
+fix(runtime): keep event listeners on re-render
+docs: explain effect cleanup
+```
+
+## Principles
+
+- **Small packages.** The core stays minimal; features go in their own package.
+- **No hidden cost.** Reactivity must be visible in user code.
+- **Public API is a promise.** Wrap third-party engines behind our own API (see `@savix/core`).
+- **Readable over clever.** A new contributor should understand a package in an afternoon.
+
+## Adding a new package
+
+1. Copy the structure of `packages/core`.
+2. Name it `@savix/<name>`.
+3. Add it to the package table in the root `README.md`.
+
+## License
+
+By contributing, you agree that your contributions are licensed under the MIT License.
