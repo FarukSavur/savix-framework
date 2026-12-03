@@ -11,6 +11,7 @@ import {
   startBatch,
   endBatch,
   setActiveSub,
+  getActiveSub,
 } from 'alien-signals'
 
 const SIGNAL = Symbol('savix.signal')
@@ -78,6 +79,13 @@ export interface Owner {
   /** Runs in reverse order on dispose. */
   cleanups: Cleanup[]
   disposed: boolean
+  /**
+   * The engine node of the closest enclosing effect. New effects link to it
+   * so the engine runs parents before children (a parent re-run disposes
+   * stale children before they can run with inconsistent data).
+   * @internal
+   */
+  node?: unknown
 }
 
 let currentOwner: Owner | null = null
@@ -92,7 +100,7 @@ export function getOwner(): Owner | null {
  * `parent`. A detached owner keeps the parent only for context lookups.
  */
 export function createOwner(parent: Owner | null = currentOwner, attach = true): Owner {
-  const owner: Owner = { parent, context: null, cleanups: [], disposed: false }
+  const owner: Owner = { parent, context: null, cleanups: [], disposed: false, node: parent?.node }
   if (parent && attach) parent.cleanups.push(() => disposeOwner(owner))
   return owner
 }
@@ -128,6 +136,7 @@ export function onCleanup(fn: Cleanup): void {
  */
 export function createRoot<T>(fn: (dispose: Dispose) => T): T {
   const owner = createOwner(currentOwner, false)
+  owner.node = undefined // a root outlives any enclosing effect
   return runWithOwner(owner, () => untrack(() => fn(() => disposeOwner(owner))))
 }
 
@@ -143,19 +152,25 @@ export function effect(fn: () => void | Cleanup): Dispose {
   let run: Owner | null = null
   let stopped = false
 
-  // Create untracked so alien-signals does not link it to an outer effect;
-  // the owner tree handles its lifetime instead.
-  const stopInner = untrack(() =>
-    alienEffect(() => {
+  // Link to the closest enclosing effect (not to whatever happens to be
+  // tracking right now): component bodies run untracked, but their effects
+  // must still run after, and be disposed by, the effect that created them.
+  const prevSub = setActiveSub(parent?.node as never)
+  let stopInner: Dispose
+  try {
+    stopInner = alienEffect(() => {
       if (run) disposeOwner(run)
       run = createOwner(parent, false)
+      run.node = getActiveSub()
       const owner = run
       runWithOwner(owner, () => {
         const cleanup = fn()
         if (typeof cleanup === 'function') owner.cleanups.push(cleanup)
       })
-    }),
-  )
+    })
+  } finally {
+    setActiveSub(prevSub)
+  }
 
   const dispose = () => {
     if (stopped) return

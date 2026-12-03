@@ -270,6 +270,29 @@ describe('ownership', () => {
     expect(runs).toHaveBeenCalledTimes(1)
   })
 
+  it('runs a parent effect before stale children created untracked', () => {
+    // A child (e.g. a component's text binding) must not run with data meant
+    // for its replacement: the parent re-run disposes it first.
+    const page = signal<{ items?: string[] }>({ items: ['a'] })
+    const show = signal(true)
+    const seen: string[] = []
+    createRoot(() => {
+      effect(() => {
+        if (!show()) return
+        untrack(() =>
+          effect(() => {
+            seen.push(page().items!.join(','))
+          }),
+        )
+      })
+    })
+    batch(() => {
+      page.set({})
+      show.set(false)
+    })
+    expect(seen).toEqual(['a'])
+  })
+
   it('runWithOwner and getOwner', () => {
     createRoot(() => {
       const owner = getOwner()
