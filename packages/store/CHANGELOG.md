@@ -1,5 +1,11 @@
 # @savix/store
 
+## 0.1.1
+
+### Patch Changes
+
+- @savix/runtime@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@savix/vite-plugin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Vite plugin for Savix single-file components (.savix)",
   "license": "MIT",
   "type": "module",

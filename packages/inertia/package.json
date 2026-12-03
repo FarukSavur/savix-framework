@@ -1,6 +1,6 @@
 {
   "name": "@savix/inertia",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Inertia.js adapter for Savix (Laravel, Rails, ...)",
   "license": "MIT",
   "type": "module",
