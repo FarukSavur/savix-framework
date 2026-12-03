@@ -1,7 +1,7 @@
 # Savix — Design
 
 Date: 2026-12-03
-Status: approved (approach A), phases 1–2 done
+Status: approved (approach A), phases 1–3 done
 
 ## Intent
 
@@ -88,7 +88,17 @@ alien-signals links a nested effect only to the active effect. Component bodies 
 
 Compiler targets in `@savix/runtime`: `template`, `insert`, `setText`, `bind`, `on` (Vue modifiers), `createComponent`, `mergeProps`, `splitProps`, `onMount`, `onUnmount`, `createContext` / `provide` / `inject`, `show`, `choose`, `list` (keyed), `render`. Components run once; `render(app)` also runs `app` once.
 
-## Target SFC syntax (phase 3, sketch)
+## Compiler (phase 3, decided)
+
+- Parsing: `@vue/compiler-dom` for SFC blocks and templates; `@babel/parser` for scripts and expressions; `magic-string` for rewrites.
+- Directive prefix: `s-` and `v-` both accepted. File extension: `.savix`.
+- Auto-unwrap: `const x = signal()/computed()` bindings are called in templates; assignments become `set`/`update`; unknown bindings go through `unwrap()`.
+- Codegen: one hoisted `template()` per block; every dynamic piece is an `<!>` marker used by `insert`; a lone `{{ }}` child uses `setText`.
+- Interpolation formats like Vue (`toDisplayString`).
+- Vite plugin: TS via esbuild, `<style>` as virtual CSS modules, full reload on change.
+- Deferred: scoped slots, `<style scoped>`, component HMR, `v-bind="obj"`, refs on components.
+
+## SFC syntax
 
 ```html
 <script setup lang="ts">

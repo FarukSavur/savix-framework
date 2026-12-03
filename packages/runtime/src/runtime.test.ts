@@ -22,6 +22,7 @@ import {
   choose,
   list,
   render,
+  ref,
   type Component,
 } from './index'
 
@@ -436,5 +437,47 @@ describe('computed in templates', () => {
     render(() => doubled, root)
     n.set(5)
     expect(root.textContent).toBe('10')
+  })
+})
+
+describe('runtime helpers for the compiler', () => {
+  it('template supports SVG children', () => {
+    const node = template('<circle r="1"></circle>', true)()
+    expect(node.namespaceURI).toBe('http://www.w3.org/2000/svg')
+  })
+
+  it('insert keeps working after a fragment moves into the document', () => {
+    const s = signal('a')
+    const frag = template<DocumentFragment>('<i></i><!>')()
+    const marker = frag.lastChild!
+    render(() => {
+      insert(frag, s, marker)
+      return frag
+    }, root)
+    expect(root.innerHTML).toBe('<i></i>a<!---->')
+    s.set('b')
+    expect(root.innerHTML).toBe('<i></i>b<!---->')
+  })
+
+  it('key modifiers filter events', () => {
+    const handler = vi.fn()
+    const input = document.createElement('input')
+    render(() => {
+      on(input, 'keydown', handler, ['enter'])
+      return input
+    }, root)
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    expect(handler).toHaveBeenCalledTimes(1)
+  })
+
+  it('ref sets signals and calls functions', () => {
+    const el = document.createElement('p')
+    const target = signal<Element | undefined>(undefined)
+    ref(el, target)
+    expect(target()).toBe(el)
+    const fn = vi.fn()
+    ref(el, fn)
+    expect(fn).toHaveBeenCalledWith(el)
   })
 })

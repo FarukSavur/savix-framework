@@ -1,0 +1,34 @@
+{
+  "name": "@savix/vite-plugin",
+  "version": "0.0.1",
+  "description": "Vite plugin for Savix single-file components (.savix)",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./client.d.ts"
+    }
+  },
+  "files": ["dist", "client.d.ts"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@savix/compiler": "workspace:*"
+  },
+  "peerDependencies": {
+    "vite": ">=5.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FarukSavur/savix-frame-work.git",
+    "directory": "packages/vite-plugin"
+  },
+  "keywords": ["savix", "vite", "vite-plugin"]
+}

@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import { signal } from '@savix/runtime'
+import Counter from './Counter.savix'
+
+const total = signal<number>(0)
+</script>
+
+<template>
+  <h1>Total: {{ total }}</h1>
+  <Counter label="a" @change="total++" />
+  <Counter label="b" @change="total++" />
+</template>
+
+<style>
+h1 { color: rebeccapurple; }
+</style>

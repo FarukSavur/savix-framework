@@ -1,0 +1,78 @@
+<script setup lang="ts">
+import { signal, computed } from '@savix/runtime'
+import TodoItem from './TodoItem.savix'
+
+type Todo = { id: number; text: string; done: boolean }
+type Filter = 'all' | 'active' | 'done'
+
+let nextId = 1
+const draft = signal('')
+const filter = signal<Filter>('all')
+const todos = signal<Todo[]>([
+  { id: nextId++, text: 'Try Savix', done: true },
+  { id: nextId++, text: 'Build something', done: false },
+])
+
+const visible = computed(() =>
+  todos().filter((t) => (filter() === 'all' ? true : filter() === 'done' ? t.done : !t.done)),
+)
+const remaining = computed(() => todos().filter((t) => !t.done).length)
+
+function add() {
+  const text = draft().trim()
+  if (!text) return
+  todos.update((list) => [...list, { id: nextId++, text, done: false }])
+  draft.set('')
+}
+
+function toggle(id: number) {
+  todos.update((list) => list.map((t) => (t.id === id ? { ...t, done: !t.done } : t)))
+}
+
+function remove(id: number) {
+  todos.update((list) => list.filter((t) => t.id !== id))
+}
+</script>
+
+<template>
+  <main>
+    <h1>Savix Todo</h1>
+
+    <form @submit.prevent="add">
+      <input s-model="draft" placeholder="What needs doing?" />
+      <button :disabled="!draft.trim()">Add</button>
+    </form>
+
+    <nav>
+      <button s-for="f in ['all', 'active', 'done']" :key="f" :class="{ active: filter === f }" @click="filter = f">
+        {{ f }}
+      </button>
+    </nav>
+
+    <ul s-if="visible.length">
+      <TodoItem
+        s-for="todo in visible"
+        :key="todo.id"
+        :todo="todo"
+        @toggle="toggle(todo.id)"
+        @remove="remove(todo.id)"
+      />
+    </ul>
+    <p s-else class="empty">Nothing here.</p>
+
+    <footer>{{ remaining }} left</footer>
+  </main>
+</template>
+
+<style>
+body { font-family: system-ui, sans-serif; background: #f6f6f8; margin: 0; }
+main { max-width: 28rem; margin: 3rem auto; padding: 1.5rem; background: white; border-radius: 12px; box-shadow: 0 2px 12px #0001; }
+h1 { margin-top: 0; }
+form { display: flex; gap: .5rem; }
+input { flex: 1; padding: .5rem; }
+nav { display: flex; gap: .25rem; margin: 1rem 0; }
+nav button { text-transform: capitalize; }
+nav .active { font-weight: bold; }
+ul { list-style: none; padding: 0; }
+.empty, footer { color: #777; }
+</style>

@@ -20,11 +20,19 @@ pnpm build
 packages/
   core/        @savix/core — signals, ownership
   runtime/     @savix/runtime — DOM, components, control flow
-examples/      hand-written examples
+  compiler/    @savix/compiler — .savix → JS
+  vite-plugin/ @savix/vite-plugin — Vite integration
+examples/
+  todo/        .savix example app (pnpm build first)
+  counter/     hand-written runtime example
 docs/          design documents
 ```
 
 Each package lives in `packages/<name>` with its own `package.json`, `src/`, and tests next to the code (`*.test.ts`).
+
+## Good first contributions
+
+See "Not supported yet" in [packages/compiler/README.md](packages/compiler/README.md): scoped slots, `<style scoped>`, component HMR, `v-bind="object"`.
 
 ## Workflow
 

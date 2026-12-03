@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import { signal } from '@savix/runtime'
+
+const props = defineProps<{ label: string }>()
+const emit = defineEmits()
+const count = signal(0)
+
+function inc() {
+  count.update((n) => n + 1)
+  emit('change', count())
+}
+</script>
+
+<template>
+  <button :class="'counter-' + label" @click="inc">{{ label }}: {{ count }}</button>
+</template>

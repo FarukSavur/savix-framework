@@ -9,7 +9,7 @@ Savix is an open-source UI framework that takes the best ideas from today's fram
 - **React** — function components, one-way data flow, a layered ecosystem
 - **Vite** — a plugin API so anyone can extend it
 
-> **Status:** early development. `@savix/core` (signals) and `@savix/runtime` (DOM, components) exist today. See the [roadmap](#roadmap).
+> **Status:** early development. Signals, runtime, compiler and Vite plugin work; the API may still change. See the [roadmap](#roadmap).
 
 ## Packages
 
@@ -17,34 +17,41 @@ Savix is an open-source UI framework that takes the best ideas from today's fram
 |---|---|---|
 | [`@savix/core`](packages/core) | Reactive signals | ✅ phase 1 |
 | [`@savix/runtime`](packages/runtime) | DOM runtime, components, control flow | ✅ phase 2 |
-| `@savix/compiler` | `.savix` single-file component compiler | planned |
-| `@savix/vite-plugin` | Vite integration | planned |
+| [`@savix/compiler`](packages/compiler) | `.savix` single-file component compiler | ✅ phase 3 |
+| [`@savix/vite-plugin`](packages/vite-plugin) | Vite integration | ✅ phase 3 |
 | `@savix/router` | Router | planned |
 | `@savix/store` | Shared state | planned |
 | `@savix/inertia` | Inertia.js / Laravel adapter | planned |
 
 ## Quick look
 
-```ts
-import { signal, computed, effect } from '@savix/core'
+```html
+<!-- Counter.savix -->
+<script setup lang="ts">
+import { signal, computed } from '@savix/runtime'
 
 const count = signal(0)
 const double = computed(() => count() * 2)
+</script>
 
-effect(() => console.log(count(), double()))
-
-count.set(1) // logs: 1 2
+<template>
+  <button @click="count++">{{ count }} × 2 = {{ double }}</button>
+  <p s-if="count > 5">That's a lot of clicks.</p>
+</template>
 ```
 
-## Example
+Write templates like Vue; Savix compiles them to direct DOM updates. Only the text node showing `count` changes on click — no virtual DOM, no re-render.
 
-A hand-written counter and todo app (what the compiler will generate) lives in [examples/counter](examples/counter/main.ts).
+## Examples
+
+- [examples/todo](examples/todo) — a todo app written in `.savix` files (`pnpm build && pnpm --filter savix-example-todo dev`)
+- [examples/counter](examples/counter/main.ts) — the same ideas hand-written against the runtime, showing what the compiler generates
 
 ## Roadmap
 
 1. **Core** — signals ✅
 2. **Runtime** — DOM helpers, components, context, lifecycle ✅
-3. **Compiler + Vite plugin** — `.savix` files
+3. **Compiler + Vite plugin** — `.savix` files ✅
 4. **Ecosystem** — router, store, Inertia adapter
 5. **SSR** — server rendering and hydration
 

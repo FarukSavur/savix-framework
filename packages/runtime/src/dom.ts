@@ -29,16 +29,22 @@ export type Renderable =
  * template is much faster than building nodes one by one.
  *
  * If the HTML has a single root, the factory returns that element; otherwise
- * it returns a DocumentFragment.
+ * it returns a DocumentFragment. Pass `svg: true` for SVG children that are
+ * not inside an `<svg>` element in the same template.
  */
-export function template<T extends Node = Element>(html: string): () => T {
-  let tpl: HTMLTemplateElement | undefined
+export function template<T extends Node = Element>(html: string, svg = false): () => T {
+  let content: DocumentFragment | undefined
   return () => {
-    if (!tpl) {
-      tpl = document.createElement('template')
-      tpl.innerHTML = html
+    if (!content) {
+      const tpl = document.createElement('template')
+      tpl.innerHTML = svg ? `<svg>${html}</svg>` : html
+      content = tpl.content
+      if (svg) {
+        const wrapper = content.firstChild!
+        content = document.createDocumentFragment()
+        while (wrapper.firstChild) content.appendChild(wrapper.firstChild)
+      }
     }
-    const content = tpl.content
     const node = content.childNodes.length === 1 ? content.firstChild! : content
     return node.cloneNode(true) as T
   }
@@ -100,7 +106,10 @@ function normalize(value: Renderable, out: Node[], reuseText: Text | null): Node
   return out
 }
 
-function reconcile(parent: Node, value: Renderable, current: Node[], marker: Node | null): Node[] {
+function reconcile(initialParent: Node, value: Renderable, current: Node[], marker: Node | null): Node[] {
+  // Nodes inserted into a fragment move when the fragment is inserted, so
+  // find where the content lives now.
+  const parent = marker?.parentNode ?? current[0]?.parentNode ?? initialParent
   const reuse = current.length === 1 && current[0].nodeType === 3 ? (current[0] as Text) : null
   let next = normalize(value, [], reuse)
 
@@ -134,10 +143,20 @@ function isPlaceholder(node: Node): boolean {
   return (node as any)[PLACEHOLDER] === true
 }
 
+/**
+ * Format a value for `{{ }}` interpolation, like Vue: `null`/`undefined`
+ * become empty, objects and arrays become JSON, everything else `String()`.
+ */
+export function toDisplayString(value: unknown): string {
+  if (value == null) return ''
+  if (typeof value === 'object') return JSON.stringify(value, null, 2)
+  return String(value)
+}
+
 /** Bind a text node's content to a value. Cheaper than `insert` for text. */
 export function setText(node: Text, value: () => unknown): void {
   effect(() => {
-    const text = String(value() ?? '')
+    const text = toDisplayString(value())
     if (node.data !== text) node.data = text
   })
 }
@@ -234,8 +253,36 @@ function isPropertyName(name: string): boolean {
 // Events
 // ---------------------------------------------------------------------------
 
-/** Event modifiers, same names as Vue's. */
-export type Modifier = 'prevent' | 'stop' | 'self' | 'once' | 'capture' | 'passive'
+/** Event modifiers, same names as Vue's. Key modifiers filter keyboard events. */
+export type Modifier =
+  | 'prevent'
+  | 'stop'
+  | 'self'
+  | 'once'
+  | 'capture'
+  | 'passive'
+  | 'enter'
+  | 'esc'
+  | 'space'
+  | 'tab'
+  | 'delete'
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right'
+  | (string & {})
+
+const KEYS: Record<string, string[]> = {
+  enter: ['Enter'],
+  esc: ['Escape', 'Esc'],
+  space: [' ', 'Spacebar'],
+  tab: ['Tab'],
+  delete: ['Delete', 'Backspace'],
+  up: ['ArrowUp'],
+  down: ['ArrowDown'],
+  left: ['ArrowLeft'],
+  right: ['ArrowRight'],
+}
 
 /**
  * Add an event listener that is removed when the current owner is disposed.
@@ -257,14 +304,16 @@ export function on<E extends Event = Event>(
   onCleanup(() => el.removeEventListener(name, listener, options))
 }
 
-/** Wrap a handler with `prevent`, `stop` and `self` behavior. */
+/** Wrap a handler with `prevent`, `stop`, `self` and key-filter behavior. */
 export function withModifiers<E extends Event>(handler: (event: E) => void, modifiers: Modifier[]): (event: E) => void {
   const prevent = modifiers.includes('prevent')
   const stop = modifiers.includes('stop')
   const self = modifiers.includes('self')
-  if (!prevent && !stop && !self) return handler
+  const keys = modifiers.flatMap((m) => KEYS[m] ?? [])
+  if (!prevent && !stop && !self && keys.length === 0) return handler
   return (event) => {
     if (self && event.target !== event.currentTarget) return
+    if (keys.length && !keys.includes((event as unknown as KeyboardEvent).key)) return
     if (prevent) event.preventDefault()
     if (stop) event.stopPropagation()
     handler(event)
@@ -275,7 +324,12 @@ export function withModifiers<E extends Event>(handler: (event: E) => void, modi
 // Refs
 // ---------------------------------------------------------------------------
 
-/** Call `fn` with an element. The compiler emits this for `ref="name"`. */
-export function ref<T extends Element>(el: T, fn: (el: T) => void): void {
-  fn(el)
+/**
+ * Hand an element to `target`: a writable signal receives it via `set`, a
+ * function is called with it. The compiler emits this for `ref="name"`.
+ */
+export function ref<T extends Element>(el: T, target: ((el: T) => void) | { set(el: T): void } | null | undefined): void {
+  if (!target) return
+  if (typeof (target as any).set === 'function') (target as { set(el: T): void }).set(el)
+  else if (typeof target === 'function') target(el)
 }

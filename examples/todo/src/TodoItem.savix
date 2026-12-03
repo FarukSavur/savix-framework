@@ -1,0 +1,19 @@
+<script setup lang="ts">
+const props = defineProps<{ todo: { id: number; text: string; done: boolean } }>()
+const emit = defineEmits()
+</script>
+
+<template>
+  <li :class="{ done: todo.done }">
+    <label>
+      <input type="checkbox" :checked="todo.done" @change="emit('toggle')" />
+      {{ todo.text }}
+    </label>
+    <button @click="emit('remove')" aria-label="Remove">×</button>
+  </li>
+</template>
+
+<style>
+li { display: flex; justify-content: space-between; padding: .25rem 0; }
+li.done label { text-decoration: line-through; color: #999; }
+</style>

@@ -9,6 +9,8 @@ export default defineConfig({
     alias: {
       '@savix/core': src('core'),
       '@savix/runtime': src('runtime'),
+      '@savix/compiler': src('compiler'),
+      '@savix/vite-plugin': src('vite-plugin'),
     },
   },
   test: {
