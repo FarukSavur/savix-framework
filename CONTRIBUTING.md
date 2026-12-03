@@ -24,6 +24,7 @@ packages/
   vite-plugin/ @savix/vite-plugin — Vite integration
   router/      @savix/router — routing
   store/       @savix/store — shared state
+  inertia/     @savix/inertia — Inertia.js adapter (Laravel)
   create-savix/ project starter; template/ is the default app (Vite + Tailwind)
 examples/
   todo/        .savix example app (pnpm build first)

@@ -1,7 +1,7 @@
 # Savix — Design
 
 Date: 2026-12-03
-Status: approved (approach A), phases 1–3 done
+Status: approved (approach A), phases 1–4 done
 
 ## Intent
 
@@ -97,6 +97,15 @@ Compiler targets in `@savix/runtime`: `template`, `insert`, `setText`, `bind`, `
 - Interpolation formats like Vue (`toDisplayString`).
 - Vite plugin: TS via esbuild, `<style>` as virtual CSS modules, full reload on change.
 - Deferred: scoped slots, `<style scoped>`, component HMR, `v-bind="obj"`, refs on components.
+
+## Ecosystem (phase 4, decided)
+
+- Order chosen by the builder: router → store → `create-savix` (Tailwind CSS v4 by default, requested by the author) → Inertia adapter.
+- `@savix/router`: specificity-ranked matching, nested `RouterView` via depth context, lazy `load`, async guards, web/hash/memory history. `RouterView` inserts its own content so route components are owned by the view.
+- `@savix/store`: Pinia-style setup stores; a Proxy exposes signals as plain properties; stores live in detached roots; optional localStorage persistence.
+- `create-savix`: the template is a workspace package (built in CI); the scaffolder rewrites `workspace:*` versions.
+- `@savix/inertia`: wraps `@inertiajs/core` `router.init`; page props via live Proxy; persistent layouts by identity; `useForm` with Proxy fields so `s-model="form.email"` works.
+- Effect ordering fix: owners carry the engine node of the nearest enclosing effect, and new effects link to it. Component bodies stay untracked, but the engine still runs parents before children.
 
 ## SFC syntax
 

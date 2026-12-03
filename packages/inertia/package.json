@@ -1,0 +1,36 @@
+{
+  "name": "@savix/inertia",
+  "version": "0.0.1",
+  "description": "Inertia.js adapter for Savix (Laravel, Rails, ...)",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@inertiajs/core": "^3.11.0",
+    "@savix/runtime": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FarukSavur/savix-frame-work.git",
+    "directory": "packages/inertia"
+  },
+  "keywords": [
+    "savix",
+    "inertia",
+    "laravel"
+  ]
+}

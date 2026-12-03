@@ -21,7 +21,7 @@ Savix is an open-source UI framework that takes the best ideas from today's fram
 | [`@savix/vite-plugin`](packages/vite-plugin) | Vite integration | ✅ phase 3 |
 | [`@savix/router`](packages/router) | Router: nested routes, lazy loading, guards | ✅ phase 4 |
 | [`@savix/store`](packages/store) | Shared state stores with persistence | ✅ phase 4 |
-| `@savix/inertia` | Inertia.js / Laravel adapter | planned |
+| [`@savix/inertia`](packages/inertia) | Inertia.js adapter for Laravel & co. | ✅ phase 4 |
 | [`create-savix`](packages/create-savix) | Project starter with Vite + Tailwind CSS | ✅ |
 
 ## Getting started
@@ -64,7 +64,7 @@ Write templates like Vue; Savix compiles them to direct DOM updates. Only the te
 1. **Core** — signals ✅
 2. **Runtime** — DOM helpers, components, context, lifecycle ✅
 3. **Compiler + Vite plugin** — `.savix` files ✅
-4. **Ecosystem** — router, store, Inertia adapter
+4. **Ecosystem** — router, store, Inertia adapter, `create-savix` with Tailwind ✅
 5. **SSR** — server rendering and hydration
 
 Full design: [docs/superpowers/specs/2026-12-03-savix-design.md](docs/superpowers/specs/2026-12-03-savix-design.md)
