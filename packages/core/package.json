@@ -1,6 +1,6 @@
 {
   "name": "@savix/core",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Fine-grained reactive signals for Savix",
   "license": "MIT",
   "type": "module",
