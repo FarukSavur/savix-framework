@@ -1,0 +1,29 @@
+{
+  "name": "@savix/runtime",
+  "version": "0.0.1",
+  "description": "DOM runtime for Savix: components, context, control flow",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@savix/core": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FarukSavur/savix-frame-work.git",
+    "directory": "packages/runtime"
+  },
+  "keywords": ["savix", "dom", "runtime", "components"]
+}

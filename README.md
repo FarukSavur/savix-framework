@@ -9,14 +9,14 @@ Savix is an open-source UI framework that takes the best ideas from today's fram
 - **React** — function components, one-way data flow, a layered ecosystem
 - **Vite** — a plugin API so anyone can extend it
 
-> **Status:** early development. Only `@savix/core` (signals) exists today. See the [roadmap](#roadmap).
+> **Status:** early development. `@savix/core` (signals) and `@savix/runtime` (DOM, components) exist today. See the [roadmap](#roadmap).
 
 ## Packages
 
 | Package | Description | Status |
 |---|---|---|
 | [`@savix/core`](packages/core) | Reactive signals | ✅ phase 1 |
-| `@savix/runtime` | DOM runtime, components | planned |
+| [`@savix/runtime`](packages/runtime) | DOM runtime, components, control flow | ✅ phase 2 |
 | `@savix/compiler` | `.savix` single-file component compiler | planned |
 | `@savix/vite-plugin` | Vite integration | planned |
 | `@savix/router` | Router | planned |
@@ -36,10 +36,14 @@ effect(() => console.log(count(), double()))
 count.set(1) // logs: 1 2
 ```
 
+## Example
+
+A hand-written counter and todo app (what the compiler will generate) lives in [examples/counter](examples/counter/main.ts).
+
 ## Roadmap
 
 1. **Core** — signals ✅
-2. **Runtime** — DOM helpers, components, context, lifecycle
+2. **Runtime** — DOM helpers, components, context, lifecycle ✅
 3. **Compiler + Vite plugin** — `.savix` files
 4. **Ecosystem** — router, store, Inertia adapter
 5. **SSR** — server rendering and hydration

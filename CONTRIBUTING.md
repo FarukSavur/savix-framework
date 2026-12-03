@@ -18,7 +18,9 @@ pnpm build
 
 ```
 packages/
-  core/        @savix/core — signals
+  core/        @savix/core — signals, ownership
+  runtime/     @savix/runtime — DOM, components, control flow
+examples/      hand-written examples
 docs/          design documents
 ```
 

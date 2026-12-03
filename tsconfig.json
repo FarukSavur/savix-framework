@@ -1,5 +1,18 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "noEmit": true, "types": ["vitest/globals"] },
-  "include": ["packages/*/src"]
+  "compilerOptions": {
+    "noEmit": true,
+    "types": [
+      "vitest/globals"
+    ],
+    "paths": {
+      "@savix/*": [
+        "./packages/*/src/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "packages/*/src",
+    "examples"
+  ]
 }

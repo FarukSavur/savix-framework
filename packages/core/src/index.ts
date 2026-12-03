@@ -8,7 +8,6 @@ import {
   signal as alienSignal,
   computed as alienComputed,
   effect as alienEffect,
-  effectScope as alienEffectScope,
   startBatch,
   endBatch,
   setActiveSub,
@@ -59,20 +58,123 @@ export function computed<T>(getter: (previous?: T) => T): ReadonlySignal<T> {
   return read
 }
 
+// ---------------------------------------------------------------------------
+// Ownership
+//
+// Every effect, component and root runs under an Owner. When an owner is
+// disposed, everything created under it is disposed too, and its cleanups
+// run. Owners also carry context values (provide / inject).
+//
+// We track ownership ourselves instead of relying on alien-signals' implicit
+// parent/child effect links, because components run untracked: an effect
+// created inside `untrack` would otherwise have no parent and never stop.
+// ---------------------------------------------------------------------------
+
+/** A node in the ownership tree. */
+export interface Owner {
+  readonly parent: Owner | null
+  /** Context values provided at this level. Lookups walk up `parent`. */
+  context: Map<symbol, unknown> | null
+  /** Runs in reverse order on dispose. */
+  cleanups: Cleanup[]
+  disposed: boolean
+}
+
+let currentOwner: Owner | null = null
+
+/** The owner code is currently running under, if any. */
+export function getOwner(): Owner | null {
+  return currentOwner
+}
+
+/**
+ * Create an owner. With `attach` (default), it is disposed together with
+ * `parent`. A detached owner keeps the parent only for context lookups.
+ */
+export function createOwner(parent: Owner | null = currentOwner, attach = true): Owner {
+  const owner: Owner = { parent, context: null, cleanups: [], disposed: false }
+  if (parent && attach) parent.cleanups.push(() => disposeOwner(owner))
+  return owner
+}
+
+/** Run every cleanup registered on `owner`, newest first. Safe to call twice. */
+export function disposeOwner(owner: Owner): void {
+  if (owner.disposed) return
+  owner.disposed = true
+  const cleanups = owner.cleanups
+  owner.cleanups = []
+  for (let i = cleanups.length - 1; i >= 0; i--) cleanups[i]()
+}
+
+/** Run `fn` with `owner` as the current owner. */
+export function runWithOwner<T>(owner: Owner | null, fn: () => T): T {
+  const prev = currentOwner
+  currentOwner = owner
+  try {
+    return fn()
+  } finally {
+    currentOwner = prev
+  }
+}
+
+/** Register `fn` to run when the current owner is disposed or re-runs. */
+export function onCleanup(fn: Cleanup): void {
+  if (currentOwner) currentOwner.cleanups.push(fn)
+}
+
+/**
+ * Run `fn` in a new, detached owner. Nothing created inside stops until the
+ * `dispose` passed to `fn` is called. Use it for app entry points.
+ */
+export function createRoot<T>(fn: (dispose: Dispose) => T): T {
+  const owner = createOwner(currentOwner, false)
+  return runWithOwner(owner, () => untrack(() => fn(() => disposeOwner(owner))))
+}
+
 /**
  * Run `fn` now and again whenever a signal it read changes.
  * Return a function from `fn` to clean up before the next run.
+ *
+ * The effect is owned by the current owner and stops with it. Effects,
+ * cleanups and components created inside `fn` are disposed before each re-run.
  */
 export function effect(fn: () => void | Cleanup): Dispose {
-  return alienEffect(fn)
+  const parent = currentOwner
+  let run: Owner | null = null
+  let stopped = false
+
+  // Create untracked so alien-signals does not link it to an outer effect;
+  // the owner tree handles its lifetime instead.
+  const stopInner = untrack(() =>
+    alienEffect(() => {
+      if (run) disposeOwner(run)
+      run = createOwner(parent, false)
+      const owner = run
+      runWithOwner(owner, () => {
+        const cleanup = fn()
+        if (typeof cleanup === 'function') owner.cleanups.push(cleanup)
+      })
+    }),
+  )
+
+  const dispose = () => {
+    if (stopped) return
+    stopped = true
+    stopInner()
+    if (run) disposeOwner(run)
+  }
+  if (parent) parent.cleanups.push(dispose)
+  return dispose
 }
 
 /**
  * Group effects created inside `fn` so they can be stopped together.
- * Used by the runtime to tie effects to a component's lifetime.
+ * The scope is also stopped when the current owner is disposed.
  */
 export function effectScope(fn: () => void): Dispose {
-  return alienEffectScope(fn)
+  const owner = createOwner()
+  runWithOwner(owner, fn)
+  return () => disposeOwner(owner)
 }
 
 /** Apply several writes and notify dependents once, at the end. */

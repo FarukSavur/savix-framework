@@ -33,6 +33,9 @@ stop()
 | `effectScope(fn)` | Groups effects; returns `dispose()` |
 | `batch(fn)` | Several writes, one notification |
 | `untrack(fn)` | Read without tracking |
+| `createRoot(fn)` | Detached owner for app entry points; `fn` receives `dispose` |
+| `onCleanup(fn)` | Run when the current owner is disposed or its effect re-runs |
+| `getOwner()` / `runWithOwner(owner, fn)` / `createOwner()` / `disposeOwner()` | Ownership tree (advanced; used by the runtime) |
 | `isSignal(x)` / `unwrap(x)` | Helpers |
 
 Powered by [alien-signals](https://github.com/stackblitz/alien-signals).

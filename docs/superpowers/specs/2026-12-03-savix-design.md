@@ -1,7 +1,7 @@
 # Savix — Design
 
 Date: 2026-12-03
-Status: approved (approach A), phase 1 in progress
+Status: approved (approach A), phases 1–2 done
 
 ## Intent
 
@@ -79,6 +79,14 @@ const dispose = effectScope(() => { /* effects created here */ })
 ```
 
 Callable getters (Solid-style) over `.value` (Vue-style): no proxy cost, no accidental unwrapping. The compiler will auto-call signals inside templates so templates read like Vue: `{{ count }}`.
+
+## Ownership (decided in phase 2)
+
+alien-signals links a nested effect only to the active effect. Component bodies run untracked, so effects created there would have no parent and leak. `@savix/core` therefore keeps its own owner tree (Solid's model): every effect, component, list item and root runs under an `Owner`; disposing an owner stops everything below it and runs its `onCleanup` callbacks. Owners also hold context for `provide` / `inject`.
+
+## Runtime (phase 2)
+
+Compiler targets in `@savix/runtime`: `template`, `insert`, `setText`, `bind`, `on` (Vue modifiers), `createComponent`, `mergeProps`, `splitProps`, `onMount`, `onUnmount`, `createContext` / `provide` / `inject`, `show`, `choose`, `list` (keyed), `render`. Components run once; `render(app)` also runs `app` once.
 
 ## Target SFC syntax (phase 3, sketch)
 

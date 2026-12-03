@@ -1,5 +1,18 @@
 import { describe, it, expect, vi } from 'vitest'
-import { signal, computed, effect, effectScope, batch, untrack, isSignal, unwrap } from './index'
+import {
+  signal,
+  computed,
+  effect,
+  effectScope,
+  batch,
+  untrack,
+  isSignal,
+  unwrap,
+  createRoot,
+  onCleanup,
+  getOwner,
+  runWithOwner,
+} from './index'
 
 describe('signal', () => {
   it('reads and writes', () => {
@@ -188,5 +201,81 @@ describe('helpers', () => {
   it('unwrap reads signals and passes plain values', () => {
     expect(unwrap(signal(5))).toBe(5)
     expect(unwrap(5)).toBe(5)
+  })
+})
+
+describe('ownership', () => {
+  it('disposes nested effects when the parent effect re-runs', () => {
+    const outer = signal(0)
+    const inner = signal(0)
+    const innerRuns = vi.fn()
+    effect(() => {
+      outer()
+      effect(() => {
+        inner()
+        innerRuns()
+      })
+    })
+    expect(innerRuns).toHaveBeenCalledTimes(1)
+    outer.set(1) // old inner disposed, new inner created
+    expect(innerRuns).toHaveBeenCalledTimes(2)
+    inner.set(1) // only the live inner runs
+    expect(innerRuns).toHaveBeenCalledTimes(3)
+  })
+
+  it('owns effects created inside untrack', () => {
+    const s = signal(0)
+    const fn = vi.fn(() => {
+      s()
+    })
+    const dispose = createRoot((d) => {
+      untrack(() => effect(fn))
+      return d
+    })
+    dispose()
+    s.set(1)
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it('runs onCleanup on dispose, newest first', () => {
+    const order: number[] = []
+    const dispose = createRoot((d) => {
+      onCleanup(() => order.push(1))
+      onCleanup(() => order.push(2))
+      return d
+    })
+    dispose()
+    expect(order).toEqual([2, 1])
+  })
+
+  it('runs onCleanup inside an effect before each re-run', () => {
+    const s = signal(0)
+    const cleanup = vi.fn()
+    effect(() => {
+      s()
+      onCleanup(cleanup)
+    })
+    s.set(1)
+    expect(cleanup).toHaveBeenCalledTimes(1)
+  })
+
+  it('createRoot does not track reads', () => {
+    const s = signal(0)
+    const runs = vi.fn()
+    effect(() => {
+      runs()
+      createRoot(() => s())
+    })
+    s.set(1)
+    expect(runs).toHaveBeenCalledTimes(1)
+  })
+
+  it('runWithOwner and getOwner', () => {
+    createRoot(() => {
+      const owner = getOwner()
+      expect(owner).not.toBeNull()
+      runWithOwner(null, () => expect(getOwner()).toBeNull())
+      expect(getOwner()).toBe(owner)
+    })
   })
 })
