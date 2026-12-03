@@ -1,6 +1,6 @@
 {
   "name": "@savix/runtime",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "DOM runtime for Savix: components, context, control flow",
   "license": "MIT",
   "type": "module",
