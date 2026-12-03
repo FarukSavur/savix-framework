@@ -20,7 +20,7 @@ Savix is an open-source UI framework that takes the best ideas from today's fram
 | [`@savix/compiler`](packages/compiler) | `.savix` single-file component compiler | ✅ phase 3 |
 | [`@savix/vite-plugin`](packages/vite-plugin) | Vite integration | ✅ phase 3 |
 | [`@savix/router`](packages/router) | Router: nested routes, lazy loading, guards | ✅ phase 4 |
-| `@savix/store` | Shared state | planned |
+| [`@savix/store`](packages/store) | Shared state stores with persistence | ✅ phase 4 |
 | `@savix/inertia` | Inertia.js / Laravel adapter | planned |
 
 ## Quick look
