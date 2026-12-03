@@ -5,7 +5,7 @@
  * Copies the template (Vite + Tailwind CSS + @savix/router + @savix/store)
  * into a new directory.
  */
-import { cpSync, existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -37,7 +37,8 @@ export function create(targetDir, { savixVersion = `^${version}` } = {}) {
   return target
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+// npx runs the bin through a symlink (node_modules/.bin/create-savix): compare real paths.
+const isMain = !!process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
 if (isMain) {
   const dir = process.argv[2] ?? 'savix-app'
   try {

@@ -32,3 +32,14 @@ describe('create-savix', () => {
     expect(() => create(dir)).toThrow(/not empty/)
   })
 })
+
+describe('create-savix CLI', () => {
+  it('runs when invoked through a symlink, like npx does', async () => {
+    const { symlinkSync } = await import('node:fs')
+    const { execFileSync } = await import('node:child_process')
+    const bin = join(base, 'bin-create-savix')
+    symlinkSync(join(__dirname, '..', 'index.js'), bin)
+    execFileSync(process.execPath, [bin, 'via-link'], { cwd: base, stdio: 'pipe' })
+    expect(existsSync(join(base, 'via-link', 'src', 'App.savix'))).toBe(true)
+  })
+})
