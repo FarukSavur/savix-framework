@@ -1,6 +1,6 @@
 {
   "name": "create-savix",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Create a Savix app with Vite, Tailwind CSS, router and store",
   "license": "MIT",
   "type": "module",
