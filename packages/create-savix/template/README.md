@@ -1,6 +1,6 @@
 # Savix App
 
-Created with `create-savix`: [Savix](https://github.com/FarukSavur/savix-frame-work) + Vite + Tailwind CSS.
+Created with `create-savix`: [Savix](https://github.com/FarukSavur/savix-framework) + Vite + Tailwind CSS.
 
 ```bash
 npm install
