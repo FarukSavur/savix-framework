@@ -22,6 +22,18 @@ Savix is an open-source UI framework that takes the best ideas from today's fram
 | [`@savix/router`](packages/router) | Router: nested routes, lazy loading, guards | ✅ phase 4 |
 | [`@savix/store`](packages/store) | Shared state stores with persistence | ✅ phase 4 |
 | `@savix/inertia` | Inertia.js / Laravel adapter | planned |
+| [`create-savix`](packages/create-savix) | Project starter with Vite + Tailwind CSS | ✅ |
+
+## Getting started
+
+```bash
+npm create savix@latest my-app
+cd my-app && npm install && npm run dev
+```
+
+New projects come with Vite, **Tailwind CSS**, the router and a store preconfigured ([create-savix](packages/create-savix)).
+
+> The packages are not on npm yet. Until the first release, run the template from this repo: `pnpm install && pnpm build && pnpm dev:template`.
 
 ## Quick look
 

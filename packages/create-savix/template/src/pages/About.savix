@@ -1,0 +1,14 @@
+<template>
+  <section class="space-y-4">
+    <h1 class="text-3xl font-bold tracking-tight">About</h1>
+    <p class="text-slate-600">
+      This page is loaded on demand. Savix compiles templates to direct DOM updates — no virtual DOM.
+    </p>
+    <ul class="list-inside list-disc text-slate-600">
+      <li>Signals with <code>@savix/runtime</code></li>
+      <li>Routing with <code>@savix/router</code></li>
+      <li>Shared state with <code>@savix/store</code></li>
+      <li>Styling with Tailwind CSS</li>
+    </ul>
+  </section>
+</template>

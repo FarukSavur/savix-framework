@@ -3,11 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "pnpm -r --filter \"./packages/*\" run build",
+    "build": "pnpm -r --filter \"./packages/*\" --filter \"!savix-template\" run build",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "dev:todo": "pnpm --filter savix-example-todo dev"
+    "dev:todo": "pnpm --filter savix-example-todo dev",
+    "dev:template": "pnpm --filter savix-template dev"
   },
   "devDependencies": {
     "@types/jsdom": "^21.1.7",

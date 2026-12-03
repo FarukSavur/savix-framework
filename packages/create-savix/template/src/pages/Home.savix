@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import { useCounter } from '../stores/counter'
+
+const counter = useCounter()
+</script>
+
+<template>
+  <section class="space-y-6">
+    <h1 class="text-4xl font-bold tracking-tight">Welcome to Savix</h1>
+    <p class="text-lg text-slate-600">
+      Edit <code class="rounded bg-slate-100 px-1.5 py-0.5 text-sm">src/pages/Home.savix</code> to get started.
+    </p>
+
+    <div class="flex items-center gap-4">
+      <button
+        class="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white shadow-sm transition hover:bg-indigo-500 active:scale-95"
+        @click="counter.increment()"
+      >
+        Count is {{ counter.count }}
+      </button>
+      <span class="text-slate-500">Double: {{ counter.double }}</span>
+    </div>
+
+    <p s-if="counter.count >= 10" class="text-emerald-600">That's a lot of clicks — and they survive a reload.</p>
+  </section>
+</template>

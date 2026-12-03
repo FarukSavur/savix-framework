@@ -1,0 +1,20 @@
+{
+  "name": "create-savix",
+  "version": "0.0.1",
+  "description": "Create a Savix app with Vite, Tailwind CSS, router and store",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "create-savix": "index.js"
+  },
+  "files": ["index.js", "template"],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FarukSavur/savix-frame-work.git",
+    "directory": "packages/create-savix"
+  },
+  "keywords": ["savix", "create", "starter", "tailwind", "vite"]
+}

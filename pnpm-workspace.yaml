@@ -1,6 +1,7 @@
 packages:
   - "packages/*"
   - "examples/*"
+  - "packages/create-savix/template"
 allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:

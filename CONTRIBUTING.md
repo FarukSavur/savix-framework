@@ -22,6 +22,9 @@ packages/
   runtime/     @savix/runtime — DOM, components, control flow
   compiler/    @savix/compiler — .savix → JS
   vite-plugin/ @savix/vite-plugin — Vite integration
+  router/      @savix/router — routing
+  store/       @savix/store — shared state
+  create-savix/ project starter; template/ is the default app (Vite + Tailwind)
 examples/
   todo/        .savix example app (pnpm build first)
   counter/     hand-written runtime example
