@@ -8,9 +8,13 @@
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev:todo": "pnpm --filter savix-example-todo dev",
-    "dev:template": "pnpm --filter savix-template dev"
+    "dev:template": "pnpm --filter savix-template dev",
+    "changeset": "changeset",
+    "version-packages": "changeset version && pnpm install --lockfile-only",
+    "release": "pnpm build && changeset publish"
   },
   "devDependencies": {
+    "@changesets/cli": "^2.31.1",
     "@types/jsdom": "^21.1.7",
     "@types/node": "^22.20.7",
     "happy-dom": "^15.11.7",

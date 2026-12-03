@@ -7,7 +7,10 @@
   "bin": {
     "create-savix": "index.js"
   },
-  "files": ["index.js", "template"],
+  "files": [
+    "index.js",
+    "template"
+  ],
   "engines": {
     "node": ">=20"
   },
@@ -16,5 +19,17 @@
     "url": "https://github.com/FarukSavur/savix-frame-work.git",
     "directory": "packages/create-savix"
   },
-  "keywords": ["savix", "create", "starter", "tailwind", "vite"]
+  "keywords": [
+    "savix",
+    "create",
+    "starter",
+    "tailwind",
+    "vite"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "homepage": "https://github.com/FarukSavur/savix-frame-work#readme",
+  "bugs": "https://github.com/FarukSavur/savix-frame-work/issues"
 }

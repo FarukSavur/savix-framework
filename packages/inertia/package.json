@@ -32,5 +32,11 @@
     "savix",
     "inertia",
     "laravel"
-  ]
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "homepage": "https://github.com/FarukSavur/savix-frame-work#readme",
+  "bugs": "https://github.com/FarukSavur/savix-frame-work/issues"
 }

@@ -15,7 +15,10 @@
       "types": "./client.d.ts"
     }
   },
-  "files": ["dist", "client.d.ts"],
+  "files": [
+    "dist",
+    "client.d.ts"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json"
   },
@@ -30,5 +33,15 @@
     "url": "https://github.com/FarukSavur/savix-frame-work.git",
     "directory": "packages/vite-plugin"
   },
-  "keywords": ["savix", "vite", "vite-plugin"]
+  "keywords": [
+    "savix",
+    "vite",
+    "vite-plugin"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "homepage": "https://github.com/FarukSavur/savix-frame-work#readme",
+  "bugs": "https://github.com/FarukSavur/savix-frame-work/issues"
 }

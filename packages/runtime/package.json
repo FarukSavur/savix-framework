@@ -12,7 +12,9 @@
       "import": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "sideEffects": false,
   "scripts": {
     "build": "tsc -p tsconfig.build.json"
@@ -25,5 +27,16 @@
     "url": "https://github.com/FarukSavur/savix-frame-work.git",
     "directory": "packages/runtime"
   },
-  "keywords": ["savix", "dom", "runtime", "components"]
+  "keywords": [
+    "savix",
+    "dom",
+    "runtime",
+    "components"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "homepage": "https://github.com/FarukSavur/savix-frame-work#readme",
+  "bugs": "https://github.com/FarukSavur/savix-frame-work/issues"
 }

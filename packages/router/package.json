@@ -12,7 +12,9 @@
       "import": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "sideEffects": false,
   "scripts": {
     "build": "tsc -p tsconfig.build.json"
@@ -25,5 +27,14 @@
     "url": "https://github.com/FarukSavur/savix-frame-work.git",
     "directory": "packages/router"
   },
-  "keywords": ["savix", "router"]
+  "keywords": [
+    "savix",
+    "router"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "homepage": "https://github.com/FarukSavur/savix-frame-work#readme",
+  "bugs": "https://github.com/FarukSavur/savix-frame-work/issues"
 }
